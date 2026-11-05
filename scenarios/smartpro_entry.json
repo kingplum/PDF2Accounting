@@ -1,0 +1,88 @@
+{
+  "name": "SmartPro - Nhập hóa đơn (khung cần hiệu chỉnh)",
+  "version": 1,
+  "window_title_re": ".*Smart.*",
+  "description": "Kịch bản mẫu. Thay selector/action theo kết quả khảo sát SmartPro. Chưa có bước lưu.",
+  "actions": [
+    {
+      "action": "focus_window"
+    },
+    {
+      "action": "log",
+      "message": "Bắt đầu hóa đơn ${invoice.invoice_number}"
+    },
+    {
+      "action": "click",
+      "target": "voucher_type"
+    },
+    {
+      "action": "log",
+      "message": "TODO: chọn đúng loại chứng từ theo nghiệp vụ"
+    },
+    {
+      "action": "click",
+      "target": "document_number"
+    },
+    {
+      "action": "set_text",
+      "target": "document_number",
+      "value": "${invoice.document_number}"
+    },
+    {
+      "action": "click",
+      "target": "document_date"
+    },
+    {
+      "action": "set_text",
+      "target": "document_date",
+      "value": "${invoice.invoice_date}"
+    },
+    {
+      "action": "click",
+      "target": "customer_code"
+    },
+    {
+      "action": "log",
+      "message": "TODO: tra cứu mã khách hàng theo MST; không tự đoán mã"
+    },
+    {
+      "action": "click",
+      "target": "invoice_series"
+    },
+    {
+      "action": "set_text",
+      "target": "invoice_series",
+      "value": "${invoice.invoice_series}"
+    },
+    {
+      "action": "click",
+      "target": "invoice_number"
+    },
+    {
+      "action": "set_text",
+      "target": "invoice_number",
+      "value": "${invoice.invoice_number}"
+    },
+    {
+      "action": "click",
+      "target": "invoice_date"
+    },
+    {
+      "action": "set_text",
+      "target": "invoice_date",
+      "value": "${invoice.invoice_date}"
+    },
+    {
+      "action": "log",
+      "message": "TODO: ánh xạ tài khoản Nợ/Có/thuế và nhập lưới hàng hóa"
+    },
+    {
+      "action": "screenshot",
+      "name": "before_save_${invoice.invoice_number}"
+    },
+    {
+      "action": "log",
+      "message": "DỪNG TRƯỚC KHI LƯU: cần xác minh workflow và tổng tiền"
+    }
+  ]
+}

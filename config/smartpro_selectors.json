@@ -1,0 +1,44 @@
+{
+  "_comment": "Điền selector thực tế sau khi quét control SmartPro. Không đoán AutomationId.",
+  "window": {
+    "title_re": ".*Smart.*"
+  },
+  "controls": {
+    "voucher_type": {
+      "name": "Loại chứng từ",
+      "control_type": "ComboBox"
+    },
+    "document_number": {
+      "name": "Số c.từ"
+    },
+    "document_date": {
+      "name": "Ngày c.từ"
+    },
+    "customer_code": {
+      "name": "Mã KH"
+    },
+    "invoice_series": {
+      "name": "Seri HĐ"
+    },
+    "invoice_number": {
+      "name": "Số HĐ"
+    },
+    "invoice_date": {
+      "name": "Ngày HĐ"
+    },
+    "debit_account": {
+      "name": "TK Nợ"
+    },
+    "credit_account": {
+      "name": "TK Có"
+    },
+    "tax_account": {
+      "name": "TK Thuế"
+    },
+    "save_button": {}
+  },
+  "notes": [
+    "Tên hiển thị ở đây chỉ là gợi ý để bắt đầu khảo sát, không đảm bảo khớp UIA.",
+    "Nếu control không có accessibility name, dùng automation_id hoặc tọa độ đã hiệu chuẩn."
+  ]
+}

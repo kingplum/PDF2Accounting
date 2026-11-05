@@ -1,0 +1,12 @@
+{
+  "app_name": "PDF2Accounting",
+  "backend": "uia",
+  "smartpro_window_title_re": ".*Smart.*",
+  "max_zip_files": 1000,
+  "max_uncompressed_bytes": 1073741824,
+  "dry_run_default": true,
+  "allow_live_automation_default": false,
+  "data_dir": "data",
+  "logs_dir": "logs",
+  "screenshots_dir": "screenshots"
+}
