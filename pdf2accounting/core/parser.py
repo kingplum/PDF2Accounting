@@ -58,44 +58,73 @@ def parse_invoice(pdf_data):
                     vat = nums[-1]
                     break
 
-    # Parse common Vietnamese invoice table rows. Unsupported layouts remain warnings.
-    row_re = re.compile(
-        r"^\s*(\d+)\s+Hàng.*?\s+(.+?)\s+(\S+)\s+(\d+)\s+([\d.]+)\s+(?:[\d.]+\s+)?(\d{1,2}%)\s+([\d.]+)\s*$",
-        re.I
-    )
-    raw_lines = []
+    # Parse invoice table using word coordinates, not one-line regex.
+    # This preserves wrapped product names and non-product rows (discount/note/promotion).
     items = []
-    for line_index, line in enumerate(lines):
-        m = row_re.match(line)
-        if not m:
-            continue
-        idx, name, unit, qty, unit_price, tax_rate, amount = m.groups()
-        description_parts = [name.strip()]
-        for continuation in lines[line_index + 1:]:
-            if row_re.match(continuation):
-                break
-            stripped = continuation.strip()
-            if not stripped:
-                if description_parts:
-                    continue
-            elif re.search(r"^(Thuế suất|Tổng tiền)", stripped, re.I):
-                break
-            elif len(description_parts) < 4:
-                cleaned = re.sub(r"^hóa,?\s*dịch\s*", "", stripped, flags=re.I)
-                cleaned = re.sub(r"^vụ\s*", "", cleaned, flags=re.I)
-                cleaned = cleaned.strip()
-                if cleaned:
-                    description_parts.append(cleaned)
-        items.append({
-            "line_number": int(idx),
-            "name": " ".join(description_parts),
-            "unit": unit.strip(),
-            "quantity": int(qty),
-            "unit_price": _money(unit_price),
-            "vat_rate": tax_rate,
-            "amount": _money(amount)
-        })
+    page0 = pdf_data.get("pages", [{}])[0]
+    page_text = page0.get("text", "")
+    pdf_path = pdf_data.get("path")
+    words = []
+    if pdf_path:
+        import fitz
+        with fitz.open(pdf_path) as doc:
+            if len(doc):
+                words = doc[0].get_text("words", sort=True)
 
+    if words:
+        # Each numbered row starts in the STT column (x < 45). Use the next
+        # row anchor as the lower boundary so wrapped text remains in its row.
+        anchors = sorted(
+            [(float(w[1]), str(w[4])) for w in words
+             if float(w[0]) < 45 and re.fullmatch(r"\\d{1,2}", str(w[4]))],
+            key=lambda x: x[0]
+        )
+        for pos, (y_start, row_no) in enumerate(anchors):
+            y_end = anchors[pos + 1][0] if pos + 1 < len(anchors) else float("inf")
+            row_words = [w for w in words if y_start - 2 <= float(w[1]) < y_end - 1]
+            def col_text(xmin, xmax):
+                selected = [w for w in row_words if xmin <= (float(w[0])+float(w[2]))/2 < xmax]
+                selected.sort(key=lambda w: (round(float(w[1])/3), float(w[0])))
+                return " ".join(str(w[4]) for w in selected).strip()
+
+            nature = col_text(48, 155)
+            name = col_text(175, 260)
+            unit = col_text(260, 315)
+            quantity = col_text(315, 352)
+            unit_price = col_text(352, 410)
+            discount_cell = col_text(410, 450)
+            tax_rate = col_text(450, 500)
+            amount = col_text(500, 580)
+
+            def first_number(value):
+                m = re.search(r"\\d[\\d.]*", value or "")
+                return m.group(0) if m else None
+
+            q = first_number(quantity)
+            price = first_number(unit_price)
+            amt = first_number(amount)
+            tax = re.search(r"\\d{1,2}%", tax_rate)
+            row_type = "product"
+            if re.search(r"chiết\\s*khấu", nature, re.I):
+                row_type = "discount"
+            elif re.search(r"ghi\\s*chú|diễn\\s*giải", nature, re.I):
+                row_type = "note"
+            elif re.search(r"khuyến\\s*mại", nature, re.I):
+                row_type = "promotion"
+            items.append({
+                "line_number": int(row_no),
+                "row_type": row_type,
+                "nature": nature,
+                "name": name,
+                "unit": unit,
+                "quantity": int(q.replace(".", "")) if q else 0,
+                "unit_price": _money(price),
+                "discount_amount": _money(first_number(discount_cell)),
+                "vat_rate": tax.group(0) if tax else "",
+                "amount": _money(amt)
+            })
+    else:
+        warnings = ["Không lấy được tọa độ text; bảng hàng hóa chưa được phân tích."]
     warnings = []
     if not pdf_data.get("has_text_layer"):
         warnings.append("PDF không có lớp text; cần OCR.")
