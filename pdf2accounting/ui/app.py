@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QObject, Signal
 from ..core.pipeline import process_zip
+from ..automation.smartpro import find_entry_dialog, scan_entry_controls
 
 class Signals(QObject):
     log = Signal(str)
@@ -20,6 +21,7 @@ class MainWindow(QMainWindow):
         self.zip_path = ""
         self.invoices = []
         self.stop_event = threading.Event()
+        self.smartpro_connection = None
         self.signals = Signals()
         self.signals.log.connect(self.append_log)
         self.signals.finished.connect(self.on_finished)
@@ -56,7 +58,7 @@ class MainWindow(QMainWindow):
         self.live.setChecked(False)
         run = QPushButton("Chạy hóa đơn đang chọn")
         run.clicked.connect(self.run_selected)
-        scan = QPushButton("Quét control SmartPro")
+        scan = QPushButton("Kết nối / quét SmartPro")
         scan.clicked.connect(self.scan_controls)
         controls.addWidget(QLabel("Scenario:")); controls.addWidget(self.scenario, 1)
         controls.addWidget(scenario_btn); controls.addWidget(self.dry)
@@ -67,9 +69,24 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Nhật ký"))
         layout.addWidget(self.log)
         self.statusBar().showMessage("Sẵn sàng. Chế độ mặc định là mô phỏng.")
+        self.detect_smartpro_on_startup()
 
     def append_log(self, msg):
         self.log.append(msg)
+
+    def detect_smartpro_on_startup(self):
+        """Discover the current SmartPro PID when the app starts."""
+        try:
+            self.smartpro_connection = find_entry_dialog()
+            info = self.smartpro_connection
+            self.append_log(
+                f"Đã nhận diện SmartPro: {info['title']} | PID={info['pid']} "
+                f"| HWND={info['handle']}. PID/handle được lấy mới mỗi lần chạy."
+            )
+            self.statusBar().showMessage(f"Đã kết nối SmartPro (PID {info['pid']})")
+        except Exception as exc:
+            self.smartpro_connection = None
+            self.append_log(f"SmartPro chưa sẵn sàng: {exc}")
 
     def browse_zip(self):
         path, _ = QFileDialog.getOpenFileName(self, "Chọn ZIP", "", "ZIP (*.zip)")
@@ -129,8 +146,6 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.Yes: return
         scenario = self.scenario.text().strip()
         try:
-            # Import pywinauto only when a workflow is started. Importing it at
-            # application startup can initialize COM before Qt's native dialogs.
             from ..automation.runner import WorkflowRunner
             runner = WorkflowRunner(
                 scenario, dry_run=dry_run,
@@ -143,32 +158,33 @@ class MainWindow(QMainWindow):
 
     def scan_controls(self):
         try:
-            from pywinauto import Desktop
-            windows = Desktop(backend="uia").windows()
-            found = []
-            for w in windows:
-                try:
-                    title = w.window_text()
-                    if "smart" in title.lower():
-                        for c in w.descendants():
-                            try:
-                                i = c.element_info
-                                found.append({
-                                    "name": i.name, "automation_id": i.automation_id,
-                                    "control_type": i.control_type, "class_name": i.class_name,
-                                    "rectangle": str(i.rectangle)
-                                })
-                            except Exception:
-                                pass
-                except Exception:
-                    pass
+            # Re-discover every time: SmartPro may have been restarted or the
+            # entry dialog may have been reopened with a different PID/HWND.
+            self.smartpro_connection = find_entry_dialog()
+            info = self.smartpro_connection
+            found = scan_entry_controls(info)
             Path("data").mkdir(exist_ok=True)
-            Path("data/smartpro_controls.json").write_text(
-                json.dumps(found, ensure_ascii=False, indent=2), encoding="utf-8"
+            output = {
+                "window": info["title"],
+                "pid": info["pid"],
+                "handle": info["handle"],
+                "class_name": info["class_name"],
+                "backend": "win32",
+                "controls": found,
+            }
+            Path("data/smartpro_controls_win32.json").write_text(
+                json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            self.append_log(f"Đã quét {len(found)} control. Lưu data/smartpro_controls.json")
+            self.append_log(
+                f"Đã kết nối {info['title']} | PID={info['pid']} | "
+                f"HWND={info['handle']} | quét được {len(found)} control. "
+                "Lưu data/smartpro_controls_win32.json"
+            )
+            self.statusBar().showMessage(f"SmartPro đã kết nối (PID {info['pid']})")
         except Exception as exc:
-            QMessageBox.critical(self, "Không quét được", str(exc))
+            self.smartpro_connection = None
+            QMessageBox.warning(self, "Không kết nối được SmartPro", str(exc))
+            self.append_log(f"SMARTPRO: {exc}")
 
     def on_finished(self):
         self.statusBar().showMessage("Hoàn tất")
