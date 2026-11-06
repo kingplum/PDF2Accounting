@@ -69,7 +69,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Nhật ký"))
         layout.addWidget(self.log)
         self.statusBar().showMessage("Sẵn sàng. Chế độ mặc định là mô phỏng.")
-        self.detect_smartpro_on_startup()
+        self.append_log("Ứng dụng sẵn sàng. SmartPro chỉ được dò khi bạn bấm Kết nối / quét SmartPro.")
 
     def append_log(self, msg):
         self.log.append(msg)
@@ -89,7 +89,10 @@ class MainWindow(QMainWindow):
             self.append_log(f"SmartPro chưa sẵn sàng: {exc}")
 
     def browse_zip(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Chọn ZIP", "", "ZIP (*.zip)")
+        options = QFileDialog.Option.DontUseNativeDialog
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Chọn ZIP", "", "ZIP (*.zip)", options=options
+        )
         if path:
             self.zip_path = path; self.zip_edit.setText(path)
 
