@@ -1,9 +1,8 @@
 import json, re, time
 from pathlib import Path
-from datetime import datetime
-from pywinauto import Desktop
 from pywinauto.keyboard import send_keys
 from .selectors import SelectorStore
+from .smartpro import find_entry_dialog
 
 class WorkflowError(RuntimeError):
     pass
@@ -17,6 +16,7 @@ class WorkflowRunner:
         self.log = log_callback or print
         self.stop_event = stop_event
         self.window = None
+        self.connection = None
 
     def _check_stop(self):
         if self.stop_event and self.stop_event.is_set():
@@ -68,14 +68,15 @@ class WorkflowRunner:
                 time.sleep(float(step.get("seconds", 1)))
             elif action == "focus_window":
                 if self.dry_run:
-                    self.log("[DRY] focus_window")
+                    self.log("[DRY] focus_window (SmartPro PID sẽ được phát hiện khi chạy thật)")
                 else:
-                    title_re = self.scenario.get("window_title_re", ".*Smart.*")
-                    windows = Desktop(backend="uia").windows(title_re=title_re)
-                    if len(windows) != 1:
-                        raise WorkflowError(f"Không xác định duy nhất cửa sổ SmartPro: {len(windows)}")
-                    self.window = windows[0]
+                    self.connection = find_entry_dialog()
+                    self.window = self.connection["window"]
                     self.window.set_focus()
+                    self.log(
+                        f"Đã focus {self.connection['title']} "
+                        f"(PID={self.connection['pid']}, HWND={self.connection['handle']})"
+                    )
             elif action in ("click", "set_text", "type_text", "verify_text"):
                 target = step["target"]
                 value = self._resolve(step.get("value", ""), context)
