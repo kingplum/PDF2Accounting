@@ -1,7 +1,7 @@
 {
   "app_name": "PDF2Accounting",
-  "backend": "uia",
-  "smartpro_window_title_re": ".*Smart.*",
+  "backend": "win32",
+  "smartpro_window_title_re": "NHẬP PHÁT SINH",
   "max_zip_files": 1000,
   "max_uncompressed_bytes": 1073741824,
   "dry_run_default": true,
