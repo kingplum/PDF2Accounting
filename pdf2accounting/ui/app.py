@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QObject, Signal
 from ..core.pipeline import process_zip
-from ..automation.runner import WorkflowRunner
 
 class Signals(QObject):
     log = Signal(str)
@@ -130,6 +129,9 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.Yes: return
         scenario = self.scenario.text().strip()
         try:
+            # Import pywinauto only when a workflow is started. Importing it at
+            # application startup can initialize COM before Qt's native dialogs.
+            from ..automation.runner import WorkflowRunner
             runner = WorkflowRunner(
                 scenario, dry_run=dry_run,
                 log_callback=self.signals.log.emit,
