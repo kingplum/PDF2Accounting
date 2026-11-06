@@ -124,3 +124,6 @@ PDF2Accounting/
 - Không tự retry sau action lưu nếu chưa rõ chứng từ đã được tạo hay chưa.
 - Bộ parser hiện là parser nền cho PDF có text layer; mỗi mẫu hóa đơn cần kiểm thử. PDF scan cần OCR bổ sung.
 - Chiết khấu, làm tròn, nhiều mức thuế, phí và hóa đơn điều chỉnh cần quy tắc nghiệp vụ riêng.
+Windows desktop starter project for reading invoice PDFs from ZIP files and automating SmartPro through editable JSON scenarios.
+
+The initial source bundle is provided as `PDF2Accounting-source.zip`. Extract it to work with the full project. SmartPro selectors and the save workflow still require calibration on the target installation; dry-run is the safe default.
