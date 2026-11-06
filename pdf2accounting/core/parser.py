@@ -76,7 +76,7 @@ def parse_invoice(pdf_data):
         # row anchor as the lower boundary so wrapped text remains in its row.
         anchors = sorted(
             [(float(w[1]), str(w[4])) for w in words
-             if float(w[0]) < 45 and re.fullmatch(r"\\d{1,2}", str(w[4]))],
+             if float(w[0]) < 45 and re.fullmatch(r"\d{1,2}", str(w[4]))],
             key=lambda x: x[0]
         )
         for pos, (y_start, row_no) in enumerate(anchors):
@@ -97,19 +97,19 @@ def parse_invoice(pdf_data):
             amount = col_text(500, 580)
 
             def first_number(value):
-                m = re.search(r"\\d[\\d.]*", value or "")
+                m = re.search(r"\d[\d.]*", value or "")
                 return m.group(0) if m else None
 
             q = first_number(quantity)
             price = first_number(unit_price)
             amt = first_number(amount)
-            tax = re.search(r"\\d{1,2}%", tax_rate)
+            tax = re.search(r"\d{1,2}%", tax_rate)
             row_type = "product"
-            if re.search(r"chiết\\s*khấu", nature, re.I):
+            if re.search(r"chiết\s*khấu", nature, re.I):
                 row_type = "discount"
-            elif re.search(r"ghi\\s*chú|diễn\\s*giải", nature, re.I):
+            elif re.search(r"ghi\s*chú|diễn\s*giải", nature, re.I):
                 row_type = "note"
-            elif re.search(r"khuyến\\s*mại", nature, re.I):
+            elif re.search(r"khuyến\s*mại", nature, re.I):
                 row_type = "promotion"
             items.append({
                 "line_number": int(row_no),
