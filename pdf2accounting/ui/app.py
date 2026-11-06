@@ -162,7 +162,8 @@ class MainWindow(QMainWindow):
             # entry dialog may have been reopened with a different PID/HWND.
             self.smartpro_connection = find_entry_dialog()
             info = self.smartpro_connection
-            found = scan_entry_controls(info)
+            scan_result = scan_entry_controls(info)
+            found = scan_result["controls"]
             Path("data").mkdir(exist_ok=True)
             output = {
                 "window": info["title"],
@@ -170,6 +171,8 @@ class MainWindow(QMainWindow):
                 "handle": info["handle"],
                 "class_name": info["class_name"],
                 "backend": "win32",
+                "scan_method": scan_result["method"],
+                "control_count": scan_result["count"],
                 "controls": found,
             }
             Path("data/smartpro_controls_win32.json").write_text(
@@ -177,7 +180,8 @@ class MainWindow(QMainWindow):
             )
             self.append_log(
                 f"Đã kết nối {info['title']} | PID={info['pid']} | "
-                f"HWND={info['handle']} | quét được {len(found)} control. "
+                f"HWND={info['handle']} | quét được {len(found)} control "
+                f"(cách quét: {scan_result['method']}). "
                 "Lưu data/smartpro_controls_win32.json"
             )
             self.statusBar().showMessage(f"SmartPro đã kết nối (PID {info['pid']})")
