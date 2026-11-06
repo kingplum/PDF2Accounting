@@ -25,8 +25,7 @@ def find_entry_dialog():
             title = window.window_text()
             if TARGET_TITLE not in normalize_title(title):
                 continue
-            visible = window.is_visible()
-            if not visible:
+            if not window.is_visible():
                 continue
             info = window.element_info
             matches.append({
@@ -55,9 +54,7 @@ def find_entry_dialog():
     return matches[0]
 
 
-def scan_entry_controls(connection):
-    """Return a diagnostic snapshot of controls in the detected dialog."""
-    window = connection["window"]
+def _scan_with_pywinauto(window):
     controls = []
     for control in window.descendants():
         try:
@@ -81,3 +78,63 @@ def scan_entry_controls(connection):
         except Exception:
             continue
     return controls
+
+
+def _scan_with_win32gui(hwnd):
+    """
+    Fallback to the native Win32 child-window enumeration API.
+
+    Some SmartPro/WinForms builds expose child HWNDs through EnumChildWindows
+    even when pywinauto's descendants() returns an empty list.
+    """
+    import win32gui
+
+    handles = []
+
+    def collect(child_hwnd, _):
+        handles.append(child_hwnd)
+        return True
+
+    win32gui.EnumChildWindows(hwnd, collect, None)
+    controls = []
+    for child_hwnd in handles:
+        try:
+            left, top, right, bottom = win32gui.GetWindowRect(child_hwnd)
+            try:
+                control_id = win32gui.GetDlgCtrlID(child_hwnd)
+            except Exception:
+                control_id = None
+            controls.append({
+                "name": win32gui.GetWindowText(child_hwnd) or "",
+                "control_id": control_id,
+                "handle": child_hwnd,
+                "class_name": win32gui.GetClassName(child_hwnd),
+                "text": win32gui.GetWindowText(child_hwnd) or "",
+                "visible": bool(win32gui.IsWindowVisible(child_hwnd)),
+                "enabled": bool(win32gui.IsWindowEnabled(child_hwnd)),
+                "rectangle": {
+                    "left": left, "top": top,
+                    "right": right, "bottom": bottom,
+                },
+            })
+        except Exception:
+            continue
+    return controls
+
+
+def scan_entry_controls(connection):
+    """Scan dialog controls, using native Win32 enumeration if needed."""
+    window = connection["window"]
+    controls = _scan_with_pywinauto(window)
+    method = "pywinauto"
+
+    if not controls:
+        controls = _scan_with_win32gui(connection["handle"])
+        method = "win32gui_fallback"
+
+    # Keep the method in the returned metadata so an empty scan is diagnosable.
+    return {
+        "method": method,
+        "count": len(controls),
+        "controls": controls,
+    }
