@@ -13,11 +13,17 @@ def validate_invoice(invoice):
     try:
         subtotal = Decimal(str(invoice.get("subtotal") or "0"))
         if invoice.get("items"):
-            item_sum = sum(Decimal(str(item.get("amount") or "0")) for item in invoice["items"])
+            item_sum = Decimal("0")
+            for item in invoice["items"]:
+                amount = Decimal(str(item.get("amount") or "0"))
+                if item.get("row_type") == "discount":
+                    item_sum -= amount
+                elif item.get("row_type") != "note":
+                    item_sum += amount
             discount_for_check = Decimal(str(invoice.get("discount") or "0"))
             if item_sum != subtotal and item_sum - discount_for_check != subtotal:
                 errors.append(
-                    f"Tổng dòng hàng ({item_sum}) không khớp tổng chưa thuế ({subtotal}) sau khi xét chiết khấu ({discount_for_check})."
+                    f"Tổng dòng hàng sau khi phân loại chiết khấu ({item_sum}) không khớp tổng chưa thuế ({subtotal})."
                 )
         vat = Decimal(str(invoice.get("vat_amount") or "0"))
         discount = Decimal(str(invoice.get("discount") or "0"))
